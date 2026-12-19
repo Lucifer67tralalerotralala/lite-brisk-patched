@@ -8,7 +8,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: 7z x litebrisk-ide-0_7_12-sandybridge-fixed.zip
+      - run: 7z x litebrisk-ide-0_7_12-triple-checked.zip
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         shell: pwsh
