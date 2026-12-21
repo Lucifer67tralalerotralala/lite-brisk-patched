@@ -8,7 +8,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: 7z x litebrisk-ide-0_7_12-patched-v2.zip
+      - run: 7z x litebrisk-ide-0.7.12.zip
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         shell: pwsh
