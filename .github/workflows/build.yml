@@ -8,11 +8,28 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: 7z x litebrisk-ide-0_7_12.zip
+        with:
+          fetch-depth: 0 # needed to tell which zip was committed last
+      - name: Unpack
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -File -Filter *.zip |
+            Sort-Object { [long](git log -1 --format=%ct -- $_.Name) } |
+            Select-Object -Last 1
+          if (-not $zip) { throw "No zip file in the repository root" }
+          Write-Host "Building from $($zip.Name)"
+          7z x $zip.FullName -osrc
+
+          # The folder inside the zip can have any name
+          $toml = Get-ChildItem src -Recurse -File -Filter Cargo.toml |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName "crates\litebrisk-ide") } |
+            Select-Object -First 1
+          if (-not $toml) { throw "$($zip.Name) does not contain the LiteBrisk source" }
+          "SRC=$($toml.DirectoryName)" >> $env:GITHUB_ENV
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         shell: pwsh
-        working-directory: litebrisk-ide-0.7.12
+        working-directory: ${{ env.SRC }}
         run: |
           $fxc = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\fxc.exe" | Sort-Object FullName | Select-Object -Last 1
           $env:GPUI_FXC_PATH = $fxc.FullName
@@ -20,4 +37,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: litebrisk-ide
-          path: litebrisk-ide-0.7.12/target/release/litebrisk-ide.exe
+          path: ${{ env.SRC }}/target/release/litebrisk-ide.exe
